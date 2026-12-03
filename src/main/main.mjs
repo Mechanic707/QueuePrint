@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runNative, findNativeHost } from './native-host.mjs';
 import { FileRegistry } from './files.mjs';
+import { DocxWorkspace } from './docx-workspace.mjs';
 import { PrintQueue, nativeSettings } from './print-queue.mjs';
 import { isSameRendererUrl } from './renderer-url.mjs';
 
@@ -13,6 +14,7 @@ const rendererPath = path.join(appRoot, 'src/renderer/index.html');
 const rendererUrl = pathToFileURL(rendererPath).href;
 let win, quitting = false, printerCache = [];
 let preferenceWrites = Promise.resolve();
+let importing = false;
 
 app.setName('QueuePrint');
 if (process.env.QUEUEPRINT_TEST_USER_DATA) app.setPath('userData', process.env.QUEUEPRINT_TEST_USER_DATA);
@@ -25,7 +27,8 @@ const native = (request, options) => {
   }
   return runNative(findNativeHost(appRoot, process.resourcesPath, { packaged: app.isPackaged }), request, options);
 };
-const registry = new FileRegistry((paths) => native({ command: 'inspect', paths }, { timeout: 5 * 60_000 }));
+const docx = new DocxWorkspace({ runNative: native, temporaryDirectory: app.getPath('temp') });
+const registry = new FileRegistry((paths) => native({ command: 'inspect', paths }, { timeout: 5 * 60_000 }), { prepareDocx: entry => docx.prepare(entry) });
 const queue = new PrintQueue({
   registry, runNative: native,
   emit: (event) => { if (win && !win.isDestroyed()) win.webContents.send('qp:print-progress', event); },
@@ -55,14 +58,23 @@ async function getPrinters() {
 }
 
 async function pick(folders) {
-  if (queue.isBusy()) throw new Error('请先完成本批次，再修改导入文件。');
-  const result = await dialog.showOpenDialog(win, {
-    title: folders ? '导入包含子文件夹的打印材料' : '添加 PDF 或图片',
-    properties: folders ? ['openDirectory', 'multiSelections', 'dontAddToRecent'] : ['openFile', 'multiSelections', 'dontAddToRecent'],
-    ...(folders ? {} : { filters: [{ name: 'PDF 和图片', extensions: ['pdf', 'jpg', 'jpeg', 'png'] }] }),
+  return importSelection(async () => {
+    const result = await dialog.showOpenDialog(win, {
+      title: folders ? '导入包含子文件夹的打印材料' : '添加 PDF、DOCX 或图片',
+      properties: folders ? ['openDirectory', 'multiSelections', 'dontAddToRecent'] : ['openFile', 'multiSelections', 'dontAddToRecent'],
+      ...(folders ? {} : { filters: [{ name: 'PDF、Word 文档和图片', extensions: ['pdf', 'docx', 'jpg', 'jpeg', 'png'] }] }),
+    });
+    if (result.canceled) return { cancelled: true, files: [] };
+    return registry.importPaths(result.filePaths, { folders });
   });
-  if (result.canceled) return { cancelled: true, files: [] };
-  return registry.importPaths(result.filePaths, { folders });
+}
+
+async function importSelection(action) {
+  if (queue.isBusy()) throw new Error('请先完成本批次，再修改导入文件。');
+  if (importing) throw new Error('正在导入或转换文档，请稍后再试。');
+  importing = true;
+  try { return await action(); }
+  finally { importing = false; }
 }
 
 async function loadPreferences() {
@@ -93,7 +105,7 @@ function registerIpc() {
       paths.some((value) => typeof value !== 'string' || !path.isAbsolute(value))) {
       throw new Error('拖入的本地文件路径无效。');
     }
-    return registry.importDroppedPaths(paths);
+    return importSelection(() => registry.importDroppedPaths(paths));
   });
   handle('qp:file-bytes', (id) => registry.bytes(id));
   handle('qp:page-layout', async (value) => {
@@ -112,6 +124,7 @@ function registerIpc() {
     return native({ command: 'properties', printerName: value.printerName, devModeBase64: value.devModeBase64 || value.devmode, ownerWindow }, { timeout: 20 * 60_000 });
   });
   handle('qp:print', async (plan) => {
+    if (importing) throw new Error('正在导入或转换文档，请等待完成后再打印。');
     const printers = await getPrinters();
     if (!printers.some((p) => p.name === plan?.printerName)) throw new Error('所选打印机已不可用，请刷新打印机列表。');
     if (queue.batch?.needsConfirmation) {
@@ -160,7 +173,16 @@ async function createWindow() {
 }
 
 if (singleInstance) {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+  let cacheClosed = false, cacheClosing = false;
+  app.on('before-quit', event => {
+    if (queue.isBusy() && !quitting) return;
+    if (cacheClosed) return;
+    event.preventDefault();
+    if (cacheClosing) return;
+    cacheClosing = true;
+    void docx.dispose().catch(() => {}).finally(() => { cacheClosed = true; app.quit(); });
+  });
+  app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
   app.whenReady().then(async () => {
     await fs.mkdir(app.getPath('userData'), { recursive: true });
     registerIpc(); await createWindow();
@@ -169,5 +191,5 @@ if (singleInstance) {
 }
 
 // Only available to the isolated QA process; never exposed through the renderer bridge.
-export const qa = process.env.QUEUEPRINT_QA === '1' ? { registry, queue, native, getPrinters } : undefined;
+export const qa = process.env.QUEUEPRINT_QA === '1' ? { registry, queue, native, getPrinters, docx } : undefined;
 if (qa) globalThis.__queueprintQA = qa;

@@ -6,12 +6,12 @@
 
 **把一整批材料，按目录、按顺序打好。**
 
-面向 Windows 的本地批量打印工具。混合导入 PDF 与图片，保留子文件夹分组，核对顺序后一次提交。
+面向 Windows 的本地批量打印工具。混合导入 PDF、DOCX 与图片，保留子文件夹分组，核对顺序后一次提交。
 
-[![Version](https://img.shields.io/badge/version-0.1.8-4564e8?style=flat-square)](https://github.com/Mechanic707/QueuePrint/releases)
+[![Version](https://img.shields.io/badge/version-0.1.9-4564e8?style=flat-square)](https://github.com/Mechanic707/QueuePrint/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4?style=flat-square)](#安装与启动)
 [![License](https://img.shields.io/badge/license-MIT-258a69?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/Node%20tests-80%20passed-258a69?style=flat-square)](#测试与验证)
+[![Tests](https://img.shields.io/badge/Node%20tests-90%20passed-258a69?style=flat-square)](#测试与验证)
 [![Windows checks](https://github.com/Mechanic707/QueuePrint/actions/workflows/ci.yml/badge.svg)](https://github.com/Mechanic707/QueuePrint/actions/workflows/ci.yml)
 
 [**下载 Windows 版**](https://github.com/Mechanic707/QueuePrint/releases/latest) · [快速开始](#快速开始) · [功能一览](#功能一览) · [开发与构建](#开发与构建) · [提交问题](https://github.com/Mechanic707/QueuePrint/issues)
@@ -32,7 +32,8 @@
 
 | 能力 | 当前版本 |
 | --- | --- |
-| 混合格式 | 同一清单导入 PDF、JPG/JPEG、PNG |
+| 混合格式 | 同一清单导入 PDF、DOCX、JPG/JPEG、PNG |
+| Word 文档 | DOCX 经本机 LibreOffice 转换为私有 PDF，支持预览、页码范围与多份打印 |
 | 文件夹批量导入 | 递归读取子目录，保留根目录与层级分组 |
 | 资源管理器拖放 | 直接拖入一个或多个文件夹、文件，也可混合拖入 |
 | 去重与导入提示 | 重复路径去重，合并重叠的父子目录选择；显示跳过格式及读取问题 |
@@ -46,7 +47,7 @@
 | 厂家高级属性 | 打开真实驱动属性窗口，保留纸盒等驱动私有设置 |
 | 纸张效果预览 | 默认完整显示 A4 等纸张，实时联动纸型、方向及打印缩放，显示可打印边距与裁切提示 |
 | 原文件预览 | 切换文件与页码，输入缩放比例、Ctrl＋滚轮缩放与拖拽查看 |
-| PDF 页码范围 | 例如 `1-3, 5`，按所选页面生成打印计划 |
+| PDF / DOCX 页码范围 | 例如 `1-3, 5`，按所选页面生成打印计划 |
 | 双面文件边界 | 默认每个文件从新纸开始，按需预留空白背面，每套独立起纸 |
 | 提交控制 | 打印前确认，按序提交，暂停或停止后续任务 |
 | 文件级进度 | 按文件显示处理与确认提交进度，查看当前文件、页数及多份进度 |
@@ -71,23 +72,23 @@
 在 [Releases](https://github.com/Mechanic707/QueuePrint/releases/latest) 下载 Windows x64 免安装包：
 
 ```text
-QueuePrint-0.1.8-win-x64.exe
+QueuePrint-0.1.9-win-x64.exe
 ```
 
-打开即可使用。发布包已包含 Electron、本地打印助手及所需 .NET 运行时，使用软件无需安装 Node.js 或 .NET SDK。打印机需要先在 Windows 中安装相应驱动。
+打开即可使用。发布包已包含 Electron、本地打印助手及所需 .NET 运行时，使用软件无需安装 Node.js 或 .NET SDK。打印机需要先在 Windows 中安装相应驱动。**导入 DOCX 另需本机安装 LibreOffice**，软件会自动查找安装位置。只有 Word/WPS 时，也可先另存为 PDF 再导入。
 
 | 下载项 | 说明 |
 | --- | --- |
-| [QueuePrint-0.1.8-win-x64.exe](https://github.com/Mechanic707/QueuePrint/releases/download/v0.1.8/QueuePrint-0.1.8-win-x64.exe) | Windows x64 免安装程序 |
-| [SHA256SUMS.txt](https://github.com/Mechanic707/QueuePrint/releases/download/v0.1.8/SHA256SUMS.txt) | 发行文件的 SHA-256 校验值 |
+| [QueuePrint-0.1.9-win-x64.exe](https://github.com/Mechanic707/QueuePrint/releases/download/v0.1.9/QueuePrint-0.1.9-win-x64.exe) | Windows x64 免安装程序 |
+| [SHA256SUMS.txt](https://github.com/Mechanic707/QueuePrint/releases/download/v0.1.9/SHA256SUMS.txt) | 发行文件的 SHA-256 校验值 |
 
-当前发行包未做代码签名，可通过 `Get-FileHash .\QueuePrint-0.1.8-win-x64.exe -Algorithm SHA256` 核对发布页中的校验值。
+当前发行包未做代码签名，可通过 `Get-FileHash .\QueuePrint-0.1.9-win-x64.exe -Algorithm SHA256` 核对发布页中的校验值。
 
 如使用目录版，运行 `win-unpacked/序印 QueuePrint.exe`，并保留整个 `win-unpacked` 目录。升级时先关闭旧版本，再运行新版本。
 
 ## 快速开始
 
-1. **导入材料**：点击“导入文件夹”或“添加文件”，也可从资源管理器直接拖入文件夹与文件。
+1. **导入材料**：点击“导入文件夹”或“添加文件”，也可从资源管理器直接拖入包含 PDF、DOCX 和图片的文件夹。
 2. **核对清单**：检查目录分组、勾选范围、页数与顺序。清单中的顺序就是软件提交任务的顺序；误拖入的条目可点击行右侧“−”移出。
 3. **设置份数**：需要额外份数的文件，直接修改对应行的“份/套”；右侧设置整批套数。
 4. **选择打印机**：设置纸张、方向、黑白/彩色、单双面与缩放。纸张及能力选项来自当前驱动。
@@ -95,6 +96,15 @@ QueuePrint-0.1.8-win-x64.exe
 6. **确认并打印**：点击“开始打印”，核对确认窗口，再点击“确认并打印”提交到真实打印机。
 
 勾选决定文件是否打印；点击文件决定查看谁的属性。修改某个文件的份数或预览内容，不会自动改变它的勾选状态。
+
+## DOCX 文档
+
+DOCX 可与 PDF、图片混合导入，文件夹分组和自然顺序保持一致。导入时先由本机 **LibreOffice** 转换成 PDF，随后使用同一份 PDF 统计页数、预览和打印；支持单文件份数、页码范围、成套打印及纸张效果预览。
+
+- **转换依赖**：在 Windows 中安装 LibreOffice。程序会从标准安装目录、注册表或 `PATH` 查找；无需打开 Word/WPS。只有 Word/WPS 时，可先将文档另存为 PDF。
+- **原文件与缓存**：转换使用原 DOCX 的临时副本，源文件保持原样；PDF 缓存仅在本机当前会话中使用，退出时清理。重复导入未变化文档可复用缓存，源文件变化后需重新导入。
+- **读取失败**：损坏、加密、缺少转换器或引用外部模板等问题会显示在对应文件行，其他有效文件继续保留；Word 临时锁文件 `~$*.docx` 会跳过。
+- **核对分页**：转换后的分页取决于 LibreOffice 和本机字体，请先在预览中核对复杂表格、页眉页脚及纸向；需要沿用原编辑软件的排版时，可用它导出 PDF。
 
 ## 移出误添加的文件与文件夹
 
@@ -110,9 +120,9 @@ QueuePrint-0.1.8-win-x64.exe
 
 - **预览 A4 等纸张**：右侧选择纸张大小、页面方向和页面缩放，预览实时更新；实际采用当前文件最终继承的属性。自动方向按当前页面判断。
 - **核对排版**：显示纸张尺寸、内容打印比例和打印机可打印区域虚线。“适合可打印区域”可放大或缩小，“仅缩小”保留小票原大小，“实际大小”保持原尺寸，超出区域时提示裁切。图片按文件 DPI 和 EXIF 方向计算实际尺寸。
-- **对照原文件**：在“预览方式”中切换到“原文件内容”，直接查看源 PDF 或图片。
+- **对照原文件**：在“预览方式”中切换到“原文件内容”，查看 PDF、DOCX 转换结果或图片。
 - **切换文件**：预览顶部的文件选择器按清单顺序分组显示文件，也可点击“上一文件／下一文件”。点击左侧其他文件夹，会预览其中的首个文件。
-- **切换页面**：使用上一页／下一页按钮，或直接输入 PDF 页码。图片按一页预览。
+- **切换页面**：使用上一页／下一页按钮，或直接输入 PDF / DOCX 页码。图片按一页预览。
 - **自由缩放**：输入 `10%–400%` 之间的比例，使用放大／缩小按钮，或在内容上按住 **Ctrl＋滚轮**缩放。
 - **适应窗口**：一键切换适合宽度、适合整页和 100%。适应模式会随窗口大小更新。
 - **查看局部**：放大后按住鼠标左键拖拽内容，或使用滚动条移动查看。
@@ -310,18 +320,19 @@ npm.cmd run dist
 | `npm.cmd run qa:fixtures` | 在 `.qa/fixtures` 创建自建样例文件 |
 | `npm.cmd run qa:desktop` | 检查实际 Electron 导入、预览与确认界面 |
 | `npm.cmd run qa:enhancements` | 检查资源管理器拖放、去重及单文件多份 |
+| `npm.cmd run qa:docx` | 使用自建 DOCX 检查真实本地转换、混合导入、页码与预览，不提交打印作业 |
 | `npm.cmd run qa:remove` | 检查文件／文件夹移出、预览衔接、剩余清单状态及源文件保留，不提交打印作业 |
 | `npm.cmd run docs:screenshots` | 使用示例设备和自建文件重新生成文档截图 |
 
 ## 测试与验证
 
-当前版本的 **80 项 Node 自动测试**覆盖目录自然排序、同级移动、逐项属性继承、页码范围、份数与套数乘法、双面补白、导入去重、提交互斥、暂停/停止、恢复约束、组件完整性、Windows 路径兼容性、文件级进度，以及预览缩放、指针锚点、栅格像素预算、纸张排版、裁切与图片物理尺寸。
+当前版本的 **90 项 Node 自动测试**覆盖目录自然排序、同级移动、逐项属性继承、页码范围、份数与套数乘法、双面补白、导入去重、提交互斥、暂停/停止、恢复约束、组件完整性、Windows 路径兼容性、文件级进度，以及预览缩放、指针锚点、栅格像素预算、纸张排版、裁切与图片物理尺寸；新增 DOCX 转换隔离、缓存失效、源文件检查及转换后 PDF 提交路径验证。
 
 ```powershell
 npm.cmd test
 ```
 
-桌面检查使用自建文件和隔离偏好目录，验证真实 Electron 程序中的文件夹导入、PDF/图片预览、份数计算、确认窗口、拖放及自由缩放。文件进度检查使用模拟提交回执，检查每个文件结束时弹窗及清单位置稳定；纸张预览检查覆盖 A4/A3/A5、硬件边距、实际大小裁切、混合页方向、图片 DPI、最小窗口和驱动响应延迟。移出检查覆盖文件、嵌套文件夹、预览切换、重新导入和打印期间的操作限制，并核对源文件仍在磁盘上。这些桌面检查不提交打印作业。另有 `qa:print-output`：通过真实 `PrintDocument.Print()` 向 **Microsoft Print to PDF** 提交自建 PDF/PNG，输出限定在 `.qa/` 内，检查实际生成页面的纸向、尺寸及四角标记；不向实体设备发送作业。
+桌面检查使用自建文件和隔离偏好目录，验证真实 Electron 程序中的文件夹导入、PDF/DOCX/图片预览、份数计算、确认窗口、拖放及自由缩放。文件进度检查使用模拟提交回执，检查每个文件结束时弹窗及清单位置稳定；纸张预览检查覆盖 A4/A3/A5、硬件边距、实际大小裁切、混合页方向、图片 DPI、最小窗口和驱动响应延迟。移出检查覆盖文件、嵌套文件夹、预览切换、重新导入和打印期间的操作限制，并核对源文件仍在磁盘上。`qa:docx` 还会实际转换自建 DOCX，检查多页、混合文件顺序、页码范围、缓存更新和源文件保留。这些桌面检查不提交打印作业。另有 `qa:print-output`：通过真实 `PrintDocument.Print()` 向 **Microsoft Print to PDF** 提交自建 PDF/PNG，输出限定在 `.qa/` 内，检查实际生成页面的纸向、尺寸及四角标记；不向实体设备发送作业。
 
 Playwright 已作为开发依赖锁定，`npm ci` 后即可运行桌面检查，无需额外下载浏览器。检查会启动实际 Electron 窗口；完整确认流程测试需要 Windows 中至少安装一个打印队列，例如系统的虚拟 PDF 打印机。
 
@@ -330,6 +341,7 @@ npm.cmd run qa:fixtures
 npm.cmd run qa:desktop
 npm.cmd run qa:enhancements
 npm.cmd run qa:remove
+npm.cmd run qa:docx
 npm.cmd run qa:progress
 npm.cmd run qa:preview
 npm.cmd run qa:paper-preview
@@ -354,6 +366,7 @@ python native/tests/image_smoke.py
 - 推送到 `main` 或提交 Pull Request 时，自动运行 Windows Node 测试和原生助手只读检查。
 - 推送与 `package.json` 版本一致的 `v*` 标签时，自动构建 Windows 免安装包、生成校验值并上传到 Release。
 - 手动触发发布工作流会生成可下载的 Actions 构建产物；已有同名 Release 资产会保留。勾选 `verify_existing` 可只下载当前已发布版本进行回归验证。
+- DOCX 桌面回归使用已安装的 LibreOffice；CI 缺少转换器时明确跳过真实转换检查，Node 测试仍验证缓存与路径逻辑。
 - 发布前会对比打包后的源码与全部原生文件，并运行最终便携 EXE 的重复启动回归，避免只验证目录版。
 - 虚拟输出回归仅使用已安装的 `Microsoft Print to PDF`；CI 环境没有该驱动时明确跳过，不自动安装或改用其他打印机。
 
@@ -379,6 +392,15 @@ QueuePrint/
 界面将勾选、排序和属性交给核心模块生成明确计划；主进程核对已导入文件并有序提交；原生助手通过 Windows 打印 API 与 PDFium 完成逐页渲染。原生协议与命令说明见 [native/README.md](native/README.md)。
 
 ## 更新记录
+
+### v0.1.9
+
+- 支持 DOCX 与 PDF、图片混合导入、文件夹拖放及批量打印，保留原目录与文件顺序。
+- DOCX 经本机 LibreOffice 转为私有 PDF 后统计页数、预览和打印，支持页码范围及单文件多份。
+- 转换使用临时副本，缓存按源文件版本复用并在退出时清理；缺少转换器或文档读取失败时显示对应文件错误。
+- 新增真实 DOCX 转换和桌面回归，以及缓存、源文件保护和打印路径测试。
+
+
 
 ### v0.1.8
 

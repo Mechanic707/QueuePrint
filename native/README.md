@@ -7,7 +7,7 @@ Windows x64、.NET 8 自包含控制台助手。入口为 `publish/QueuePrint.Ho
 {"ok":false,"error":{"code":"ERROR_CODE","message":"说明"}}
 ```
 
-成功退出码为 0；失败为 1。打印期间末行之前可以出现事件行。**启动助手、列举打印机、inspect、plan 和 render 均不会提交打印任务。只有显式 `print` 命令会打印。**
+成功退出码为 0；失败为 1。打印期间末行之前可以出现事件行。**启动助手、列举打印机、inspect、plan、render 和 convert-docx 均不会提交打印任务。只有显式 `print` 命令会打印。**
 
 ## 构建与验证
 
@@ -31,6 +31,7 @@ python .\tests\image_smoke.py
 | `decode-settings` | `printerName`、可选 `devModeBase64` | 只读解码已保存属性，省略属性则读取驱动默认，返回 `{printerName,devModeBase64,settings:{paper,color,duplex,orientation}}`；不弹窗口、不改默认值、不打印 |
 | `inspect` | `paths:[绝对路径]` | `{files:[{path,kind,pages,width,height,dimensionUnit,canPrint,error?}]}`；单项失败不会中断其他文件 |
 | `plan` | 与 print 相同的文档/设置字段；不需要打印机 | `{pageCount,jobs:[{groupIndex,documentIndices,settings,pageCount,pages:[...]}]}`；页面含路径/尺寸及下述文件处理进度元数据；仅读文件、核对页号、展开计划 |
+| `convert-docx` | `paths:[单个绝对 DOCX 路径]`、`outputPath:新的绝对 PDF 路径` | 调用本机 LibreOffice 导出 PDF；返回 `{outputPath,engine:"libreoffice"}`，拒绝覆盖已有目标；不打印 |
 | `render` | `paths:[单个绝对路径]`、`outputPath:绝对PNG路径`、可选 `pageNumber:1`、`renderDpi:96` | 离线导出一页 PNG 供预览/测试；不会打印；PNG 可覆盖 |
 | `print` | 见下方 | `{jobs:[{printerName,jobId?,documentName,groupIndex,documentIndices,pageCount,status:"submitted",physicalCompletionConfirmed:false}]}` |
 | `jobs` | `printerName` | 当前 Windows 队列的数组；含 jobId、作业名、状态位/名称、驱动报告页数 |
@@ -41,6 +42,14 @@ python .\tests\image_smoke.py
 纸型能力和文件尺寸均使用 `hundredths-inch`（百分之一英寸）。`inspect.kind` 为 `pdf` 或 `image`；宽高为第一页显示尺寸，PDF 基于页面尺寸，图片基于 EXIF 方向和嵌入 DPI。GIF 仅第一帧；TIFF 支持多页。图片无有效 DPI 时采用 96 DPI。文件限 PDF、PNG、JPG/JPEG、BMP、GIF、TIF/TIFF。
 
 `properties` 使用 Windows `DocumentProperties` 获取/验证 DEVMODE，并返回私有副本；不调用 SetPrinter，也不改全局默认设置。返回数据只用于对应打印机与当前驱动，切换打印机或更新驱动后应重新获取。ownerWindow 为可选十进制 HWND；默认 0。
+
+## DOCX 转换
+
+`convert-docx` 自动查找本机 LibreOffice 的标准安装目录、注册表及 `PATH`。它使用独立的 headless 配置和工作副本转换，超时只终止自己启动的进程树；源 DOCX 保持原样。输出须为新的 `.pdf` 绝对路径，成功后只保留该 PDF，内部工作目录清理。
+
+损坏、加密、包含宏或依赖外部资源的文档会返回对应错误；普通可点击超链接可保留。缺少 LibreOffice 时返回 `DOCX_CONVERTER_MISSING`，可安装后重试，或先用 Word/WPS 导出 PDF。
+
+Electron 主进程在会话临时目录管理转换结果，保留原文件名、文件 ID 与顺序；预览读取转换后的 PDF，`inspect` / `render` / `plan` / `print` 使用 PDF 路径。提交前同时核对原 DOCX 与缓存版本，退出等待转换和提交结束后再清理缓存。
 
 ## 打印请求
 

@@ -67,7 +67,7 @@ export class PrintQueue {
         }
         pageCount += pages.length + Number(!!segment.appendBlank);
         if (pageCount > 100_000) throw new Error('当前批次页数过多，请分批打印。');
-        documents.push({ path: file.path, pages: [...pages], appendBlank: !!segment.appendBlank, startOnFront: !!segment.startOnFront, fileId: file.id });
+        documents.push({ path: file.printPath || file.path, pages: [...pages], appendBlank: !!segment.appendBlank, startOnFront: !!segment.startOnFront, fileId: file.id });
         details.push({ name: file.name, relativePath: file.relativePath || file.name,
           setIndex: Number.isInteger(segment.setIndex) && segment.setIndex > 0 ? segment.setIndex : undefined });
       }

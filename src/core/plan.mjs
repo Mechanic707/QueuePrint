@@ -70,7 +70,7 @@ export function buildPrintPlan(tree, options = {}) {
   for (const item of prepared) {
     const { file, settings } = item;
     let pages = null;
-    if (!['pdf', 'image'].includes(file.kind)) addError(errors, 'UNSUPPORTED_FILE', `暂不支持文件格式：${file.name}`, file.id);
+    if (!['pdf', 'docx', 'image'].includes(file.kind)) addError(errors, 'UNSUPPORTED_FILE', `暂不支持文件格式：${file.name}`, file.id);
     if (!Number.isInteger(file.pages) || file.pages < 1) {
       unknownFiles.push(file.id);
       addError(errors, 'PAGE_COUNT_UNKNOWN', `${file.name} 的页数尚未解析`, file.id);

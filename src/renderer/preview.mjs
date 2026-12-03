@@ -4,7 +4,7 @@ import { calculatePrintLayout, resolvePreviewLandscape } from './print-layout.mj
 let pdfModulePromise;
 const asBytes = value => value instanceof Uint8Array ? value : value instanceof ArrayBuffer ? new Uint8Array(value) : new Uint8Array(value?.data || value || []);
 const cancelled = () => Object.assign(new Error('Preview cancelled'), { name: 'PreviewCancelled' });
-const versionKey = file => file ? [file.id, file.size ?? '', file.modified ?? file.lastModified ?? '', file.pages ?? '', file.kind].join('|') : '';
+const versionKey = file => file ? [file.id, file.size ?? '', file.modified ?? file.lastModified ?? '', file.pages ?? '', file.kind, file.previewVersion ?? ''].join('|') : '';
 async function pdfModule() {
   if (!pdfModulePromise) pdfModulePromise = import('../../node_modules/pdfjs-dist/build/pdf.mjs').then(module => {
     module.GlobalWorkerOptions.workerSrc = new URL('../../node_modules/pdfjs-dist/build/pdf.worker.mjs', import.meta.url).href;

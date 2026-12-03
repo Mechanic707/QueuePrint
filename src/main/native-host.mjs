@@ -32,7 +32,9 @@ export function runNative(executable, request, { timeout = 120_000, onEvent } = 
       child.kill();
       finish(new Error(request.command === 'print'
         ? '打印组件响应超时，提交状态不明。请检查 Windows 打印队列，确认后再决定是否重打。'
-        : '本地打印组件响应超时，请检查打印机连接。'));
+        : request.command === 'convert-docx'
+          ? 'DOCX 转换超时，请检查文档和 LibreOffice 后重新导入。'
+          : '本地打印组件响应超时，请检查打印机连接。'));
     }, timeout);
     const lines = createInterface({ input: child.stdout });
     function finish(error) {

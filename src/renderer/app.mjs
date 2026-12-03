@@ -227,7 +227,7 @@ async function refreshPrinters(silent = false) {
 }
 async function importItems(kind, droppedFiles = []) {
   if (!api || busy || activeBatch()) return;
-  busy = true; renderSettings(); runtime('正在读取文件并统计页数…');
+  busy = true; renderSettings(); runtime('正在读取文件、转换 DOCX 并统计页数…');
   let importWarningText = '';
   try {
     const result = await (kind === 'dropped' ? api.importDroppedFiles(droppedFiles) : kind === 'folder' ? api.pickFolder() : api.pickFiles());
@@ -235,7 +235,7 @@ async function importItems(kind, droppedFiles = []) {
     const warnings = Array.isArray(result.warnings) ? result.warnings : [];
     if (warnings.length) importWarningText = `导入提示 ${warnings.length} 条：` + warnings.slice(0, 3).map(warning => typeof warning === 'string' ? warning : warning.message || String(warning)).join('；') + (warnings.length > 3 ? '；其余提示未展开' : '');
     const incoming = result.files || [], previous = tree;
-    if (!incoming.length) { announce('未发现支持的 PDF、JPG 或 PNG 文件' + (warnings.length ? `，有 ${warnings.length} 条导入提示` : '')); return; }
+    if (!incoming.length) { announce('未发现支持的 PDF、DOCX、JPG 或 PNG 文件' + (warnings.length ? `，有 ${warnings.length} 条导入提示` : '')); return; }
     const existingFiles = new Map(files().map(f => [f.id, f]));
     const deduplicated = new Map(existingFiles);
     incoming.forEach(f => deduplicated.set(f.id, f));
@@ -333,7 +333,7 @@ function confirmPrint() {
   openDialog('confirm', '确认批量打印', `<div class="qp-confirm-printer">${icon('printer')}<strong>${esc(state.printerName)}</strong></div><div class="qp-confirm-stats"><div><strong>${s.files}</strong>个文件</div><div><strong>${s.pages}</strong>页内容</div><div><strong>${s.sheets}</strong>张纸（预计）</div></div><div class="qp-dialog-subtitle">${state.quantityMode === 'sets' ? `整批打印 ${state.quantity} 套` : `每个文件打印 ${state.quantity} 份`} · ${state.boundary ? '每文件从新纸开始' : '同属性文件连续排页'}${s.blanks ? ` · 预留 ${s.blanks} 面空白背面` : ''}</div>${orderList(p)}<p class="qp-dialog-note">确认后将任务发送到上面的真实打印机。请核对打印机、顺序、套数及右侧设置。</p>`, '<button class="qp-button" data-action="close-dialog">返回调整</button><button class="qp-button qp-primary" data-action="submit-print">确认并打印</button>');
 }
 async function submitPrint() {
-  if (dialog !== 'confirm' || !currentPlan || activeBatch()) return;
+  if (busy || dialog !== 'confirm' || !currentPlan || activeBatch()) return;
   const p = currentPlan;
   const fileProgress = new Map();
   for (const unit of p.units) {
@@ -545,7 +545,7 @@ function showExternalDrop() {
   const blocked = busy || activeBatch() || !api?.importDroppedFiles;
   $('#qp-drop-overlay').hidden = false; $('#qp-drop-overlay').classList.toggle('is-blocked', blocked); root.classList.add('qp-external-drag');
   $('#qp-drop-title').textContent = busy ? '正在读取文件，请稍后再拖入' : activeBatch() ? '打印任务进行中，暂不能导入' : !api?.importDroppedFiles ? '请通过新版序印桌面程序导入' : '松开鼠标，导入文件夹或文件';
-  $('#qp-drop-caption').textContent = blocked ? '当前清单保持不变' : '支持 PDF、JPG、PNG，自动保留子文件夹分组';
+  $('#qp-drop-caption').textContent = blocked ? '当前清单保持不变' : '支持 PDF、DOCX、JPG、PNG，自动保留子文件夹分组';
 }
 document.addEventListener('dragenter', event => { if (!isExternalFileDrag(event)) return; event.preventDefault(); externalDragDepth += 1; showExternalDrop(); });
 document.addEventListener('dragover', event => {

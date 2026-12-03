@@ -23,9 +23,11 @@ function relativeParts(value) {
 }
 
 function kindOf(item, name) {
+  if (item.kind === 'docx') return 'docx';
   if (item.kind === 'pdf') return 'pdf';
   if (['image', 'png', 'jpg', 'jpeg'].includes(item.kind)) return 'image';
   if (/\.pdf$/i.test(name)) return 'pdf';
+  if (/\.docx$/i.test(name)) return 'docx';
   if (/\.(png|jpe?g)$/i.test(name)) return 'image';
   return item.kind || 'unsupported';
 }

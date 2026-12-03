@@ -33,6 +33,7 @@ internal static class Program
                 "decode-settings" => PrinterApi.DecodeSettings(request.PrinterName, request.DevModeBase64 ?? request.Settings?.DevModeBase64),
                 "inspect" => PrintEngine.Inspect(request.Paths ?? []),
                 "render" => PrintEngine.Render(request),
+                "convert-docx" => DocxConverter.Convert(request),
                 "plan" => PrintEngine.Plan(request),
                 "print" => PrintEngine.Print(request),
                 "jobs" => PrinterApi.GetJobs(request.PrinterName),
